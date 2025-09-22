@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stroop Test 반응 속도 게임</title>
+  <style>
+    :root{font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif}
+    html,body{height:100%;margin:0;background:#ffffff}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;gap:24px}
+    .word-box{
+      font-size:64px;font-weight:800;
+      user-select:none;
+      height:120px;display:flex;align-items:center;justify-content:center;
+    }
+    .controls{display:flex;gap:20px;justify-content:center}
+    button{appearance:none;border:0;padding:14px 24px;border-radius:10px;font-size:18px;cursor:pointer;font-weight:600}
+    .btn-red{background:#e74c3c;color:#fff}
+    .btn-green{background:#27ae60;color:#fff}
+    .btn-blue{background:#2980b9;color:#fff}
+    .restart{background:#111;color:#fff;display:none}
+    .result{font-size:16px;color:#333;text-align:center;line-height:1.6}
+    .notice{font-size:20px;font-weight:700;color:#111;animation:blink 1s infinite alternate}
+    @keyframes blink{from{opacity:1}to{opacity:0.4}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="word-box" id="wordBox">게임 시작 버튼을 누르세요</div>
+    <div class="controls">
+      <button class="btn-red" data-color="red">빨강</button>
+      <button class="btn-green" data-color="green">초록</button>
+      <button class="btn-blue" data-color="blue">파랑</button>
+    </div>
+    <button id="restartBtn" class="restart">게임 시작</button>
+    <div class="result" id="resultBox"></div>
+  </div>
+
+  <script>
+    const words = [
+      {text: "빨강", color: "red"},
+      {text: "초록", color: "green"},
+      {text: "파랑", color: "blue"}
+    ];
+    const wordBox = document.getElementById("wordBox");
+    const resultBox = document.getElementById("resultBox");
+    const buttons = document.querySelectorAll("button[data-color]");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let score = 0;
+    let level = 1;
+    let startTime = 0;
+    let currentWord = null;
+    let running = false;
+    let highScores = [];
+
+    function getRandomWord(){
+      const textObj = words[Math.floor(Math.random()*words.length)];
+      const colorObj = words[Math.floor(Math.random()*words.length)];
+      return {text: textObj.text, color: colorObj.color};
+    }
+
+    function showWord(){
+      currentWord = getRandomWord();
+      wordBox.textContent = currentWord.text;
+      wordBox.style.color = currentWord.color;
+      startTime = performance.now();
+    }
+
+    function gameOver(){
+      running = false;
+      restartBtn.style.display = "inline-block";
+      wordBox.textContent = "게임 오버! 다시 시작하려면 버튼을 누르세요.";
+      wordBox.style.color = "#000";
+      // 기록 저장
+      highScores.push(score);
+      highScores.sort((a,b)=>b-a);
+      let rank = highScores.indexOf(score)+1;
+      resultBox.innerHTML = `이번 점수: ${score}<br>내 등수: ${rank}등`;
+    }
+
+    function levelUp(){
+      level++;
+      const notice = document.createElement("div");
+      notice.className = "notice";
+      notice.textContent = "난이도 업!";
+      document.body.appendChild(notice);
+      setTimeout(()=>notice.remove(),1500);
+    }
+
+    function startGame(){
+      score = 0;
+      level = 1;
+      resultBox.textContent = "";
+      restartBtn.style.display = "none";
+      running = true;
+      showWord();
+    }
+
+    restartBtn.addEventListener("click", ()=>{
+      startGame();
+    });
+
+    buttons.forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        if(!running || !currentWord) return;
+        const reaction = performance.now() - startTime;
+        const correct = btn.dataset.color === (currentWord.text==="빨강"?"red":currentWord.text==="초록"?"green":"blue");
+        if(correct){
+          score++;
+          if(score % 10 === 0){
+            levelUp();
+          }
+          showWord();
+        } else {
+          gameOver();
+        }
+      });
+    });
+
+    // 처음에만 시작 버튼 보여주기
+    restartBtn.style.display = "inline-block";
+  </script>
+</body>
+</html>
